@@ -1,0 +1,42 @@
+@import "tailwindcss";
+/* Ivory, blush and wine, with champagne hairlines. Big quiet type, lots of air, flowers as the only ornament. */
+@theme {
+  --color-ivory: #fcf7f1; --color-blush: #f7e6df; --color-petal: #eec3c1; --color-wine: #7a1b34; --color-ink: #4b2730; --color-champ: #b98b54; --color-plum: #2c1730;
+  --font-display: var(--f-display), "Bodoni MT", Didot, serif; --font-sans: var(--f-sans), system-ui, sans-serif; --font-hindi: var(--f-tiro), serif;
+}
+html { background: #fcf7f1; -webkit-text-size-adjust: 100%; }
+html.lenis { height: auto; } .lenis.lenis-stopped { overflow: hidden; }
+body { font-family: var(--font-sans), var(--font-hindi); font-weight: 300; color: var(--color-ink); background: #fcf7f1; overflow-x: clip; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body.locked { overflow: hidden; height: 100svh; }
+:focus-visible { outline: 2px solid var(--color-wine); outline-offset: 4px; border-radius: 6px; }
+h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }
+::selection { background: var(--color-petal); color: var(--color-wine); }
+.display { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: -.015em; line-height: 1.02; }
+.hindi { font-family: var(--font-hindi); font-style: normal; letter-spacing: 0; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: .8rem 1.9rem; border-radius: 999px; background: var(--color-wine); color: #fff7f1; font-weight: 400; cursor: pointer; border: 0; transition: transform .3s, background .3s, box-shadow .3s; box-shadow: 0 10px 26px -10px rgba(122,27,52,.55); }
+.btn:hover { background: #8f2340; transform: translateY(-2px); } .btn:active { transform: none; }
+.btn.quiet { background: rgba(255,255,255,.14); color: inherit; box-shadow: inset 0 0 0 1px currentColor; } .btn.quiet:hover { background: rgba(255,255,255,.26); }
+
+.stage { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 0; display: block; background: linear-gradient(#f3dcd6, #fcf1e8); }
+main { position: relative; z-index: 2; }
+.room { position: relative; z-index: 3; }
+/* each section slides up as a soft rounded sheet */
+.sheet { border-radius: clamp(28px, 5vw, 64px) clamp(28px, 5vw, 64px) 0 0; margin-top: calc(-1 * clamp(28px, 5vw, 64px)); }
+.arch { border-radius: 999px 999px 18px 18px; overflow: hidden; }
+
+.ev { position: relative; z-index: 3; height: 230svh; background: var(--bg2); color: var(--ink); }
+.ev-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; content-visibility: auto; contain: strict; background: linear-gradient(170deg, var(--bg1), var(--bg2)); }
+.ev-card { position: relative; width: min(86vw, 430px); height: min(74svh, 620px); perspective: 1600px; }
+.ev-face { position: absolute; inset: 0; border-radius: 230px 230px 26px 26px; background: var(--paper); color: var(--pink); box-shadow: 0 24px 60px -18px rgba(60,20,30,.4); will-change: transform; overflow: hidden; }
+.panel { position: absolute; will-change: transform; overflow: hidden; }
+
+@keyframes bob { 50% { transform: translateY(-7px); } }
+@keyframes pulse { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes load { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.tick { animation: tick .5s cubic-bezier(.2, .9, .3, 1); }
+@keyframes tick { 0% { transform: translateY(24%); opacity: .25; } 100% { transform: none; opacity: 1; } }
+
+.field { width: 100%; background: #fff; border: 1px solid #e3cbc0; border-radius: 14px; padding: .8rem 1rem; color: var(--color-ink); font: inherit; font-weight: 400; }
+.field:focus { outline: 2px solid var(--color-wine); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

@@ -17,19 +17,21 @@ class Sound {
     this.music = c.createGain(); this.music.gain.value = 0;
     this.fx = c.createGain(); this.fx.gain.value = 0.8;
     this.verb = c.createConvolver();
-    const len = c.sampleRate * 3.6, b = c.createBuffer(2, len, c.sampleRate);
+    if (!wedding.music.src) { const len = c.sampleRate * 3.6, b = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-    this.verb.buffer = b;
+    this.verb.buffer = b; }
     const wet = c.createGain(); wet.gain.value = 0.42; this.verb.connect(wet); wet.connect(master);
-    this.music.connect(master); this.music.connect(this.verb); this.fx.connect(master); this.fx.connect(this.verb);
+    this.music.connect(master); this.fx.connect(master);
+    if (!wedding.music.src) { this.music.connect(this.verb); this.fx.connect(this.verb); } // live reverb only when the music itself is live
     document.addEventListener("visibilitychange", () => { if (document.hidden) { c.suspend(); this.el?.pause(); } else if (this.on) { c.resume(); this.el?.play().catch(() => {}); } });
   }
 
   async start() {
     if (this.on) return;
     this.init(); this.on = true; this.subs.forEach((f) => f(true));
+    if (wedding.music.src) { this.el ??= Object.assign(new Audio(wedding.music.src), { loop: true, volume: 0.75 }); this.el.play().catch(() => {}); } // must start inside the tap on iPhones
     await this.ctx!.resume();
-    if (wedding.music.src) { this.el ??= Object.assign(new Audio(wedding.music.src), { loop: true, volume: 0.6 }); this.el.play().catch(() => {}); return; }
+    if (wedding.music.src) return;
     this.music.gain.cancelScheduledValues(0); this.music.gain.setTargetAtTime(0.5, this.ctx!.currentTime, 1.2);
     if (!this.timers.length) this.perform();
   }

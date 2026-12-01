@@ -26,6 +26,9 @@ export interface WeddingEvent {
 export const wedding = {
   isDraft: false,
 
+  /** The auspicious line at the gate and on the downloaded invitation. */
+  invocation: "॥ श्री महावीराय नमः ॥",
+
   bride: { name: "Saloni Jain", first: "Saloni", relation: "Daughter of", parents: "Prabhat Kumar Jain & Seema Jain", photo: "" },
   groom: { name: "Abhay Pal", first: "Abhay", relation: "Son of", parents: "Ramkishore Pal & Leela Pal", photo: "" },
   couplePhoto: "",
@@ -48,10 +51,10 @@ export const wedding = {
 
   /** The venue section appears once a name is filled in. */
   venue: {
-    name: "",
-    address: "",
+    name: "Aamra Palace",
+    address: "511, DPS Square, in front of UNI Homes, Bairagarh Chichli, Main Kolar Road, Bhopal, Madhya Pradesh",
     /** What Google Maps should search for: a precise name + city, or "lat,lng". */
-    mapQuery: "",
+    mapQuery: "Aamra Palace - Hotel & Wedding Destination, Banquets, Kolar Road, Bhopal",
     photos: [] as string[],
   },
 
@@ -67,11 +70,11 @@ export const wedding = {
   music: {
     /** Leave "" for the built-in generated santoor and flute.
         Or put a licensed recording in public/ and write its path, e.g. "/music.mp3". */
-    src: "",
+    src: "/music.m4a",
   },
 
   /** Your final web address, no trailing slash. Needed for the WhatsApp preview image. */
-  siteUrl: "http://localhost:3417",
+  siteUrl: "https://lucky-bhaiya.onrender.com",
 };
 
 export const events = wedding.events.filter((e) => e.enabled);

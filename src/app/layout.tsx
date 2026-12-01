@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, Figtree, Tiro_Devanagari_Hindi } from "next/font/google";
+import { Amita, Great_Vibes, Marcellus, Rozha_One, Tiro_Devanagari_Sanskrit } from "next/font/google";
 import { wedding, fmtDate } from "@/wedding.config";
 import "./globals.css";
 
-const display = Bodoni_Moda({ weight: ["400", "500"], style: ["normal", "italic"], subsets: ["latin"], variable: "--f-display" });
-const sans = Figtree({ weight: ["300", "400", "500"], subsets: ["latin"], variable: "--f-sans" });
-const tiro = Tiro_Devanagari_Hindi({ weight: "400", subsets: ["devanagari"], variable: "--f-tiro" });
+const display = Great_Vibes({ weight: "400", subsets: ["latin"], variable: "--f-display", adjustFontFallback: false });
+const sans = Marcellus({ weight: "400", subsets: ["latin"], variable: "--f-sans", adjustFontFallback: false });
+const mantra = Rozha_One({ weight: "400", subsets: ["devanagari"], variable: "--f-mantra", adjustFontFallback: false, preload: false });
+const meaning = Tiro_Devanagari_Sanskrit({ weight: "400", subsets: ["devanagari"], variable: "--f-mean", adjustFontFallback: false, preload: false });
+const tiro = Amita({ weight: ["400", "700"], subsets: ["devanagari"], variable: "--f-tiro", adjustFontFallback: false });
 
 const title = `${wedding.bride.name} & ${wedding.groom.name} | Wedding Invitation`;
 const description = `${wedding.heading}. Join us on ${fmtDate(wedding.weddingDate)}${wedding.venue.name ? ` at ${wedding.venue.name}` : ""}.`;
@@ -21,7 +23,7 @@ export const viewport: Viewport = { themeColor: "#f7e6df", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${tiro.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${tiro.variable} ${mantra.variable} ${meaning.variable}`}>
       <body>{children}</body>
     </html>
   );

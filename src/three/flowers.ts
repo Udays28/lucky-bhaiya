@@ -60,8 +60,8 @@ export function buildBlooms(raw: Bloom[], low: boolean, hi = false) {
     l.forEach((b, i) => { o.position.copy(b.p); o.quaternion.setFromUnitVectors(up, b.n); o.rotateY(i * 1.7); o.scale.setScalar(b.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, kind === "leaf" ? c.set([0x6f8a64, 0x54714f, 0x8fa37f][i % 3]) : c.set(b.c ?? 0xffffff)); });
     m.frustumCulled = false; g.add(m);
   };
-  mk("rose", hi ? roseGeometry(30, 8, 8) : low ? roseGeometry(11, 2, 2) : roseGeometry(15, 2, 3), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.72, envMapIntensity: 0.9 }));
-  mk("leaf", leafGeometry(), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 }));
+  mk("rose", hi ? roseGeometry(30, 8, 8) : low ? roseGeometry(11, 2, 2) : roseGeometry(15, 2, 3), low ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.72, envMapIntensity: 0.9 }));
+  mk("leaf", leafGeometry(), low ? new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.6 }));
   mk("bud", new THREE.IcosahedronGeometry(1, low ? 0 : 1), new THREE.MeshStandardMaterial({ roughness: 0.7 }));
   return g;
 }

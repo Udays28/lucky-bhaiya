@@ -2,17 +2,23 @@
 /* Ivory, blush and wine, with champagne hairlines. Big quiet type, lots of air, flowers as the only ornament. */
 @theme {
   --color-ivory: #fcf7f1; --color-blush: #f7e6df; --color-petal: #eec3c1; --color-wine: #7a1b34; --color-ink: #4b2730; --color-champ: #b98b54; --color-plum: #2c1730;
-  --font-display: var(--f-display), "Bodoni MT", Didot, serif; --font-sans: var(--f-sans), system-ui, sans-serif; --font-hindi: var(--f-tiro), serif;
+  --font-display: var(--f-display), "Snell Roundhand", cursive; --font-sans: var(--f-sans), "Optima", Georgia, serif; --font-hindi: var(--f-tiro), serif;
 }
 html { background: #fcf7f1; -webkit-text-size-adjust: 100%; }
 html.lenis { height: auto; } .lenis.lenis-stopped { overflow: hidden; }
-body { font-family: var(--font-sans), var(--font-hindi); font-weight: 300; color: var(--color-ink); background: #fcf7f1; overflow-x: clip; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font-sans), var(--font-hindi); font-weight: 400; letter-spacing: .012em; color: var(--color-ink); background: #fcf7f1; overflow-x: clip; font-size: 1.0625rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 body.locked { overflow: hidden; height: 100svh; }
 :focus-visible { outline: 2px solid var(--color-wine); outline-offset: 4px; border-radius: 6px; }
 h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }
 ::selection { background: var(--color-petal); color: var(--color-wine); }
-.display { font-family: var(--font-display); font-style: italic; font-weight: 400; letter-spacing: -.015em; line-height: 1.02; }
-.hindi { font-family: var(--font-hindi); font-style: normal; letter-spacing: 0; }
+.display { font-family: var(--font-display); font-weight: 400; font-size-adjust: .4; letter-spacing: 0; line-height: 1.12; }
+/* wine-to-rose-gold foil; padding keeps the long swashes inside the painted box */
+.foil { background: linear-gradient(105deg, #6f1230 0%, #a8274a 28%, #bd7f38 49%, #a8274a 68%, #7a1b34 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .16em .22em; margin: -.16em -.22em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.foil.light { background-image: linear-gradient(105deg, #fff6ea 0%, #f6d99c 30%, #fffaf0 52%, #f0c98a 74%, #fff2dc 100%); }
+/* Amita cannot join द्ध, so sacred text uses faces that can */
+.mantra { font-family: var(--f-mantra), var(--f-mean), serif; }
+.meaning { font-family: var(--f-mean), serif; }
+.hindi { font-family: var(--font-hindi); font-style: normal; font-size-adjust: none; letter-spacing: 0; line-height: 1.6; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: .8rem 1.9rem; border-radius: 999px; background: var(--color-wine); color: #fff7f1; font-weight: 400; cursor: pointer; border: 0; transition: transform .3s, background .3s, box-shadow .3s; box-shadow: 0 10px 26px -10px rgba(122,27,52,.55); }
 .btn:hover { background: #8f2340; transform: translateY(-2px); } .btn:active { transform: none; }
@@ -25,11 +31,12 @@ main { position: relative; z-index: 2; }
 .sheet { border-radius: clamp(28px, 5vw, 64px) clamp(28px, 5vw, 64px) 0 0; margin-top: calc(-1 * clamp(28px, 5vw, 64px)); }
 .arch { border-radius: 999px 999px 18px 18px; overflow: hidden; }
 
-.ev { position: relative; z-index: 3; height: 270svh; background: var(--base); color: var(--ink); }
+.ev { --o: 0; --c: 0; --p: 0; position: relative; z-index: 3; height: 270svh; background: var(--base); color: var(--ink); }
 .ev-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; content-visibility: auto; contain: strict; background: var(--bg); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* phone: card above, little scene standing below */
 .ev-card { position: absolute; z-index: 4; left: 50%; top: 13svh; width: min(80vw, 360px); height: 40svh; min-height: 290px; margin-left: calc(min(80vw, 360px) / -2); perspective: 1600px; border-radius: 180px 180px 26px 26px; }
 .dio { position: absolute; z-index: 5; left: 50%; bottom: calc(52px + 2svh); width: min(98vw, 43svh); aspect-ratio: 1; transform: translateX(-50%); }
+.ev-item, .ev-toran { will-change: transform; }
 .ev-face { position: absolute; inset: 0; border-radius: inherit; background: var(--paper); color: var(--pink); box-shadow: 0 22px 50px -16px rgba(60,20,30,.38); will-change: transform; overflow: hidden; }
 @media (min-width: 900px) {
   .ev-card { left: 9vw; top: 50%; width: min(32vw, 430px); height: min(70svh, 590px); margin: calc(min(70svh, 590px) / -2 + 3svh) 0 0; border-radius: 220px 220px 28px 28px; }
@@ -40,6 +47,20 @@ main { position: relative; z-index: 2; }
 .sunray { border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,.5) 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent); mask: radial-gradient(closest-side, #000 20%, transparent); animation: spinc 70s linear infinite; }
 .fairy { background-image: radial-gradient(circle, #ffe9b8 0 1.6px, rgba(255,214,140,.35) 2.4px 4px, transparent 6px); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); animation: twinkle 2.7s ease-in-out infinite; }
 .hop { animation: hop .7s cubic-bezier(.3, 1.6, .5, 1); }
+@media (pointer: coarse), (max-width: 899px) {
+  .ev { height: 165svh; }
+  .ev-item { will-change: auto; transition: transform .8s cubic-bezier(.2, 1.15, .3, 1); }
+  .ev-toran { will-change: auto; transition: transform 1s cubic-bezier(.2, .9, .3, 1); }
+  .ev-face, .panel { will-change: auto; transition: transform 1s cubic-bezier(.3, .8, .3, 1) .25s, opacity .6s .25s; }
+  .ev-face { box-shadow: 0 10px 24px -12px rgba(60,20,30,.35); }
+  .idle, .sunray, .fairy, .ev-toran img { animation: none !important; }
+  .idle.keep { animation: breathe 3s ease-in-out infinite !important; }
+  .sunray, .fairy { -webkit-mask: none; mask: none; }
+  .sunray { background: radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0)); }
+  .fairy + .fairy { display: none; }
+  .will-change-transform { will-change: auto !important; }
+  .tapme { animation: none; }
+}
 @keyframes hop { 30% { transform: translateY(-9%) scale(.97, 1.05); } 60% { transform: translateY(0) scale(1.05, .95); } }
 @keyframes breathe { 50% { transform: scale(1.012, .985); } }
 @keyframes sway2 { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }

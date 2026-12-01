@@ -35,21 +35,23 @@ export class Stage {
     this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1;
     this.r.setClearColor(0xf8ebe3);
     this.r.shadowMap.enabled = true; this.r.shadowMap.autoUpdate = false;
-    this.ratio = Math.min(devicePixelRatio, 1.35);
+    this.ratio = Math.min(devicePixelRatio, this.low ? 1.2 : 1.35);
     this.env = this.makeEnv(); this.mats = this.materials();
     this.buildPalace(); this.buildTemple();
     addEventListener("resize", this.resize); addEventListener("pointermove", this.onMove, { passive: true });
     this.resize(); this.prewarm(); this.loop();
   }
-  dispose() { cancelAnimationFrame(this.raf); removeEventListener("resize", this.resize); removeEventListener("pointermove", this.onMove); this.r.dispose(); }
+  dispose() { cancelAnimationFrame(this.raf); removeEventListener("resize", this.resize); removeEventListener("pointermove", this.onMove); this.r.dispose(); this.r.forceContextLoss(); }
 
   private onMove = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; this.mouse.tx = (e.clientX / innerWidth) * 2 - 1; this.mouse.ty = (e.clientY / innerHeight) * 2 - 1; };
-  private lastW = 0;
+  private lastW = 0; private sw = 0; private sh = 0; private sr = 0; private v = { hero: 0, temple: 0, closing: 0, scene: "" };
   private resize = () => {
     const w = innerWidth; let h = innerHeight;
     // ignore the mobile address bar sliding in and out
     if (this.low && w === this.lastW && h < this.r.domElement.clientHeight + 130 && h > this.r.domElement.clientHeight - 130) { this.needsFrame = true; }
     this.lastW = w; h = this.r.domElement.clientHeight || h;
+    if (w === this.sw && h === this.sh && this.ratio === this.sr) return; // nothing really changed: touching the canvas would stutter
+    this.sw = w; this.sh = h; this.sr = this.ratio;
     this.r.setPixelRatio(this.ratio); this.r.setSize(w, h, false);
     this.cam.clearViewOffset(); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.px.value = h * this.ratio;
@@ -69,13 +71,17 @@ export class Stage {
   };
   /** upload every texture and shader behind the loading screen, so no scene stutters on first sight */
   private prewarm() {
-    const rt = new THREE.WebGLRenderTarget(16, 16); this.r.setRenderTarget(rt);
-    for (const scene of ["hero", "closing", "jain", "door"] as const) { this.s.scene = scene; this.frame(0); }
-    this.r.setRenderTarget(null); rt.dispose();
+    // drawn to the real canvas: rendering into a texture would compile a different set of shaders
+    for (const scene of ["hero", "closing", "jain", "door"] as const) { this.s.scene = scene; this.s.enter = scene === "hero" ? 1 : 0; this.frame(0); }
+    this.s.enter = 0;
   }
   private frame(dt: number) {
     this.time.value += dt; const t = this.time.value;
     this.mouse.x = lerp(this.mouse.x, this.mouse.tx, 0.04); this.mouse.y = lerp(this.mouse.y, this.mouse.ty, 0.04);
+    { // glide towards the scroll position so uneven touch events still look like one camera move
+      const v = this.v, s = this.s, k = v.scene !== s.scene || dt === 0 ? 1 : 1 - Math.exp(-dt * (this.low ? 9 : 16)); v.scene = s.scene;
+      v.hero += (s.hero - v.hero) * k; v.temple += (s.temple - v.temple) * k; v.closing += (s.closing - v.closing) * k;
+    }
     for (const f of this.tick) f(t);
     this.updateState();
     const jain = this.s.scene === "jain";
@@ -85,7 +91,7 @@ export class Stage {
 
   private look = V3();
   private updateState() {
-    const s = this.s, c = this.cam, portrait = c.aspect < 0.8 ? 1 : 0, mid = clamp((1.5 - c.aspect) / 0.9, 0, 1), mx = this.mouse.x, my = this.mouse.y;
+    const s = { ...this.s, hero: this.v.hero, temple: this.v.temple, closing: this.v.closing }, c = this.cam, portrait = c.aspect < 0.8 ? 1 : 0, mid = clamp((1.5 - c.aspect) / 0.9, 0, 1), mx = this.mouse.x, my = this.mouse.y;
     c.clearViewOffset();
     const W = Math.round(1000 * c.aspect), shift = (x: number, y: number) => c.setViewOffset(W, 1000, (x * W) / 100, y * 10, W, 1000);
     let fov = 42;
@@ -93,7 +99,7 @@ export class Stage {
       const p = smooth(clamp(s.temple, 0, 1)), d = lerp(46, portrait ? 45 : 33, p) * (1 + mid * 0.32 + portrait * 0.12), a = lerp(-0.62, 0.3, p);
       c.position.set(Math.sin(a) * d + mx * 0.8, lerp(4.2, 8.5, p) - my * 0.4, Math.cos(a) * d + 2);
       this.look.set(0, lerp(9, 8.5, p), 0);
-      if (portrait) shift(0, -27); else shift(-20, -3);
+      if (portrait) shift(0, -30); else shift(-20, -3);
     } else {
       const night = s.scene === "closing" ? 1 : 0, hall = s.scene !== "door";
       this.leafL.rotation.y = -s.door * 1.8; this.leafR.rotation.y = s.door * 1.8;
@@ -102,7 +108,7 @@ export class Stage {
       this.pSky.uniforms.uNight.value = night;
       (this.palace.fog as THREE.FogExp2).color.set(night ? 0x3b2138 : 0xf6dcd0); (this.palace.fog as THREE.FogExp2).density = night ? 0.007 : 0.0075;
       this.palace.environmentIntensity = night ? lerp(0.26, 0.5, clamp(s.closing * 1.6, 0, 1)) : 0.58;
-      this.sun.intensity = night ? 0.22 : 1.5; this.sun.color.set(night ? 0xc9a0b8 : 0xffeedd); this.hemi.intensity = night ? 0.2 : 0.3;
+      this.sun.intensity = night ? 0.22 : 1.5; this.sun.color.set(night ? 0xc9a0b8 : 0xffeedd); this.hemi.intensity = (night ? 0.2 : 0.3) + (this.low ? (night ? 0.35 : 1.0) : 0);
       this.lamp.position.set(0, 8, hall ? c.position.z - 14 : 56); this.lamp.intensity = night ? 150 : hall ? 14 : 4 + s.door * 12;
       this.fairy.uniforms.uOn.value = night ? clamp(s.closing * 2.4, 0.15, 1) : 0; this.candle.uniforms.uOn.value = night ? 1 : 0.8;
       this.globeMat.emissiveIntensity = night ? 1.5 : 0.35; this.garden.color.set(night ? 0xd08f70 : 0xffffff); this.sunGlow.opacity = night ? 0.22 : 0.5;
@@ -137,10 +143,10 @@ export class Stage {
   private materials() {
     return {
       gold: new THREE.MeshStandardMaterial({ color: 0xe3bd86, metalness: 1, roughness: 0.26 }),
-      ivory: new THREE.MeshStandardMaterial({ color: 0xfaf1e8, roughness: 0.62 }),
+      ivory: this.low ? new THREE.MeshLambertMaterial({ color: 0xfaf1e8 }) : new THREE.MeshStandardMaterial({ color: 0xfaf1e8, roughness: 0.62 }),
       wine: new THREE.MeshStandardMaterial({ color: 0x86203c, roughness: 0.34, metalness: 0.1 }),
-      blush: new THREE.MeshStandardMaterial({ color: 0xf5e4dc, roughness: 0.66 }),
-      pearl: new THREE.MeshStandardMaterial({ color: 0xfdf8f2, roughness: 0.3, metalness: 0.04 }),
+      blush: this.low ? new THREE.MeshLambertMaterial({ color: 0xf5e4dc }) : new THREE.MeshStandardMaterial({ color: 0xf5e4dc, roughness: 0.66 }),
+      pearl: this.low ? new THREE.MeshLambertMaterial({ color: 0xfdf8f2 }) : new THREE.MeshStandardMaterial({ color: 0xfdf8f2, roughness: 0.3, metalness: 0.04 }),
     };
   }
   private flames(points: number[], size: number, opts: { color?: number } = {}) {
@@ -271,7 +277,7 @@ export class Stage {
       for (const g of [mir, am]) g.traverse((m) => { const k = m as THREE.Mesh, src = k.material as THREE.MeshStandardMaterial; if (!k.isMesh || !src.isMeshStandardMaterial) return; if (!cheap.has(src)) cheap.set(src, new THREE.MeshLambertMaterial({ color: src.color, side: src.side })); k.material = cheap.get(src)!; });
       S.add(mir); this.arches.add(am);
     }
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 130), new THREE.MeshStandardMaterial({ map: T.floor([36, 39]), roughness: 0.45, transparent: !low, opacity: low ? 1 : 0.84, envMap: this.env, envMapIntensity: 0.4 })); fl.rotation.x = -Math.PI / 2; fl.position.z = 5; S.add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 130), low ? new THREE.MeshLambertMaterial({ map: T.floor([36, 39]) }) : new THREE.MeshStandardMaterial({ map: T.floor([36, 39]), roughness: 0.45, transparent: true, opacity: 0.84, envMap: this.env, envMapIntensity: 0.4 })); fl.rotation.x = -Math.PI / 2; fl.position.z = 5; S.add(fl);
 
     this.sun = new THREE.DirectionalLight(0xffe2c4, 1.9); this.sun.position.set(-16, 24, 34); S.add(this.sun);
     this.hemi = new THREE.HemisphereLight(0xfff4ec, 0xe8c4b4, 0.75); S.add(this.hemi);

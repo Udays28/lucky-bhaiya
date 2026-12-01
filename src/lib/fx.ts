@@ -5,9 +5,9 @@ interface Bit { x: number; y: number; vx: number; vy: number; a: number; va: num
 
 export function startFx(cv: HTMLCanvasElement, kind: Fx) {
   const g = cv.getContext("2d")!; let w = 0, h = 0, raf = 0, vis = false, last = 0;
-  const small = innerWidth < 820, dpr = small ? 0.85 : 1, R = Math.random;
-  const size = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  const N = { haldi: 40, phere: 54, reception: 80 }[kind] * (small ? 0.55 : 1);
+  const small = innerWidth < 820, dpr = small ? 0.7 : 1, R = Math.random;
+  const size = () => { if (cv.clientWidth === w && cv.clientHeight === h) return; w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const N = { haldi: 40, phere: 54, reception: 80 }[kind] * (small ? 0.35 : 1);
   const ps: Drift[] = Array.from({ length: N }, () => ({ x: R(), y: R(), z: R(), a: R() * 6.28, s: R(), h: R() }));
   let bits: Bit[] = [];
   const puff = (c: string) => { const m = document.createElement("canvas"); m.width = m.height = 64; const q = m.getContext("2d")!, gr = q.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, c); gr.addColorStop(1, c.replace(/[\d.]+\)$/, "0)")); q.fillStyle = gr; q.fillRect(0, 0, 64, 64); return m; };
@@ -49,8 +49,8 @@ export function startFx(cv: HTMLCanvasElement, kind: Fx) {
     }
     g.globalAlpha = 1;
   }
-  const loop = (ms: number) => { raf = vis ? requestAnimationFrame(loop) : 0; const t = ms / 1000, dt = Math.min(0.05, t - last || 0.016); last = t; draw(t, dt); };
-  const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis && !raf) { size(); raf = requestAnimationFrame(loop); } });
+  const loop = (ms: number) => { raf = vis ? requestAnimationFrame(loop) : 0; if (small && !bits.length && ms / 1000 - last < 0.03) return; const t = ms / 1000, dt = Math.min(0.05, t - last || 0.016); last = t; draw(t, dt); };
+  const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting && e.intersectionRatio > 0.15; if (vis && !raf) { size(); raf = requestAnimationFrame(loop); } }, { threshold: [0, 0.16, 0.5] });
   io.observe(cv); addEventListener("resize", size);
   return { burst, stop: () => { vis = false; cancelAnimationFrame(raf); io.disconnect(); removeEventListener("resize", size); } };
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { wedding, fmtDate } from "@/wedding.config";
-import { Cluster } from "./ornaments";
+import { Cluster, Toy } from "./ornaments";
 
 const parts = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]; };
 export default function Countdown() {
@@ -19,6 +19,8 @@ export default function Countdown() {
           </div>
         )}
       </div>
+      <Toy n="elephant" w={800} h={720} className="pointer-events-none absolute bottom-[1svh] left-[4%] z-[1] w-[clamp(120px,17vw,270px)]" style={{ animation: "breathe 3.2s ease-in-out infinite", transformOrigin: "50% 100%" }} />
+      <div className="pointer-events-none absolute right-[10%] bottom-[1svh] z-[1] hidden w-[clamp(120px,17vw,270px)] md:block" style={{ scale: "-1 1" }}><Toy n="elephant" w={800} h={720} style={{ animation: "breathe 3.2s ease-in-out -1.4s infinite", transformOrigin: "50% 100%" }} /></div>
       <Cluster className="pointer-events-none absolute -bottom-[4vw] left-1/2 w-[clamp(440px,46vw,800px)] max-w-none -translate-x-1/2" />
     </section>
   );

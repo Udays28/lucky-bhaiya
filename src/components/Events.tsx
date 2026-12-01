@@ -1,83 +1,145 @@
 "use client";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { events, wedding, eventTime, fmtDate, mapsDir, type EventStyle, type WeddingEvent } from "@/wedding.config";
-import { useProgress, seg } from "@/lib/scroll";
+import { bus, useProgress, seg } from "@/lib/scroll";
 import { sound } from "@/lib/audio";
 import { startFx, type Fx } from "@/lib/fx";
-import { Cluster, Corner, Hair } from "./ornaments";
+import { Cluster, Hair, Toy } from "./ornaments";
 
-type Tone = "rose" | "haldi" | "night";
-type Open = "rise" | "turn" | "doors";
-interface Look { bg1: string; bg2: string; ink: string; paper: string; pink: string; cover: string; tone: Tone; fx: Fx; open: Open }
-const L: Record<"haldi" | "blush" | "sunset" | "night", Look> = {
-  haldi: { bg1: "#fff6dc", bg2: "#ffdf94", ink: "#6b3f06", paper: "#fffdf6", pink: "#7a4a08", cover: "#ffd469", tone: "haldi", fx: "haldi", open: "rise" },
-  blush: { bg1: "#fdf3ee", bg2: "#f4d5cf", ink: "#7a1b34", paper: "#fffaf6", pink: "#7a1b34", cover: "#f0bfbf", tone: "rose", fx: "petals", open: "doors" },
-  sunset: { bg1: "#fbe3d6", bg2: "#e9a59b", ink: "#6d1730", paper: "#fff9f5", pink: "#7a1b34", cover: "#a92a45", tone: "rose", fx: "petals", open: "turn" },
-  night: { bg1: "#3a2046", bg2: "#1b1028", ink: "#f8e6dc", paper: "#fbf4ef", pink: "#4a1a44", cover: "linear-gradient(150deg,#6e2f62,#341740)", tone: "night", fx: "bokeh", open: "doors" },
+interface Look { bg: string; base: string; ink: string; paper: string; pink: string; cover: string; open: "rise" | "turn" | "doors"; tap: string }
+const LOOK: Record<Fx, Look> = {
+  haldi: { bg: "radial-gradient(90% 70% at 70% 70%,#fffbe6,#ffe9a0 45%,#ffcf52)", base: "#ffd766", ink: "#7a4606", paper: "#fffdf4", pink: "#8a4f06", cover: "#ffc531", open: "rise", tap: "Tap to apply haldi" },
+  phere: { bg: "radial-gradient(90% 75% at 70% 80%,#ffe6cf,#f9c3b4 45%,#e58a8f)", base: "#e8949a", ink: "#6d1730", paper: "#fffaf5", pink: "#8a1c36", cover: "#b5162f", open: "turn", tap: "Tap to shower flowers" },
+  reception: { bg: "radial-gradient(90% 75% at 70% 85%,#8a4f93,#4b2a66 45%,#1d1238)", base: "#2a1a48", ink: "#fdeaf2", paper: "#fffaf8", pink: "#4a1f5e", cover: "linear-gradient(150deg,#8a4f93,#4b2a66)", open: "doors", tap: "Tap for fireworks" },
 };
-const LOOK: Record<EventStyle, Look> = { haldi: L.haldi, phere: L.sunset, reception: L.night, ganesh: L.blush, mehendi: L.blush, vivah: L.sunset, sangeet: L.night };
+const SCENE: Record<EventStyle, Fx> = { haldi: "haldi", mehendi: "haldi", ganesh: "phere", vivah: "phere", phere: "phere", sangeet: "reception", reception: "reception" };
 const mono = `${wedding.bride.first[0]}&${wedding.groom.first[0]}`;
 
-function Details({ e }: { e: WeddingEvent }) {
-  const time = eventTime(e);
+/** one prop standing in the diorama: pops up on scroll, then idles on its own */
+function Item({ x, b, w, d = 0, z = 1, idle, flip, children }: { x: number; b: number; w: number; d?: number; z?: number; idle?: string; flip?: boolean; children: ReactNode }) {
   return (
-    <div className="relative flex h-full flex-col items-center justify-center px-8 pt-10 pb-[24%] text-center">
-      <span aria-hidden className="absolute inset-3 rounded-[218px_218px_18px_18px] border border-current opacity-25" />
-      <p className="hindi text-[1.35rem]">{e.nameHi}</p>
-      <h3 className="display mt-1 text-[clamp(2.7rem,10.5vw,3.7rem)]">{e.name}</h3>
-      <Hair className="my-5" />
-      {time && <p className="text-[1.5rem] leading-tight font-normal">{time}</p>}
-      <p className="mt-1">{fmtDate(e.start)}</p>
-      {e.venue && <p className="mt-4 font-normal">{e.venue}</p>}
-      {e.address && <p className="leading-snug">{e.address}</p>}
-      {e.venue && <a className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4" href={mapsDir([e.venue, e.address].filter(Boolean).join(", "))} target="_blank" rel="noreferrer">Get directions</a>}
-      {e.note && <p className="mt-3">{e.note}</p>}
+    <div className="absolute will-change-transform" style={{ left: `${x}%`, bottom: `${b}%`, width: `${w}%`, zIndex: z, transformOrigin: "50% 100%", transform: `translate3d(-50%,calc((1 - clamp(0, var(--o,0) * 2.4 - ${d}, 1)) * 40%),0) scale(clamp(0, var(--o,0) * 2.4 - ${d}, 1))` } as CSSProperties}>
+      <div style={{ animation: idle, transformOrigin: "50% 100%", scale: flip ? "-1 1" : undefined }}>{children}</div>
     </div>
   );
 }
 
-const face: Record<Open, CSSProperties> = {
-  rise: { transformOrigin: "50% 100%", transform: "translateY(calc((1 - var(--o,0)) * 55svh)) rotate(calc((1 - var(--o,0)) * 9deg))" },
-  turn: { transform: "rotateY(calc((1 - var(--o,0)) * 180deg))", backfaceVisibility: "hidden" },
+function Diorama({ s, jump }: { s: Fx; jump: number }) {
+  const hop = { key: jump, className: jump ? "hop" : "", style: { transformOrigin: "50% 100%" } };
+  if (s === "haldi") return (
+    <>
+      <div aria-hidden className="sunray absolute top-1/2 left-1/2 aspect-square w-[150%] -translate-x-1/2 -translate-y-1/2" />
+      <Item x={11} b={14} w={25} d={0.5} idle="sway2 4s ease-in-out infinite alternate"><Toy n="kalash" w={520} h={700} /></Item>
+      <Item x={91} b={17} w={34} d={0.6} idle="breathe 3.4s ease-in-out infinite" flip><Toy n="elephant-y" w={800} h={720} /></Item>
+      <Item x={50} b={7} w={80} d={0.3} z={2} idle="breathe 2.8s ease-in-out infinite"><div {...hop}><Toy n="couple-haldi" w={1000} h={900} /></div></Item>
+      <Item x={20} b={0} w={47} d={0.9} z={3}><Toy n="haldibowl" w={800} h={560} /></Item>
+      <Item x={80} b={0} w={48} d={1.1} z={3}><Toy n="urli" w={800} h={420} /></Item>
+    </>
+  );
+  if (s === "phere") return (
+    <>
+      <Item x={50} b={7} w={104} d={0.1}><Toy n="mandap" w={1200} h={1260} /></Item>
+      <Item x={50} b={17} w={62} d={0.5} z={2} idle="breathe 3s ease-in-out infinite"><div {...hop}><Toy n="couple-phere" w={1000} h={900} /></div></Item>
+      <Item x={50} b={-2} w={40} d={0.9} z={3} idle="flicker 1.3s ease-in-out infinite"><Toy n="havan" w={800} h={720} /></Item>
+      <Item x={10} b={2} w={22} d={1.0} z={3}><Toy n="kalash" w={520} h={700} /></Item>
+      <Item x={90} b={2} w={22} d={1.1} z={3}><Toy n="kalash" w={520} h={700} /></Item>
+    </>
+  );
+  return (
+    <>
+      <div aria-hidden className="absolute bottom-[4%] left-1/2 aspect-square w-[104%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,214,235,.55),rgba(255,190,220,.18)_60%,transparent)]" />
+      <Item x={14} b={30} w={34} d={0.5} idle="float 4.4s ease-in-out infinite"><Toy n="balloons" w={560} h={800} /></Item>
+      <Item x={88} b={32} w={32} d={0.6} idle="float 5s ease-in-out -2s infinite" flip><Toy n="balloons" w={560} h={800} /></Item>
+      <Item x={50} b={8} w={74} d={0.3} z={2} idle="breathe 2.6s ease-in-out infinite"><div {...hop}><Toy n="couple-reception" w={1000} h={960} /></div></Item>
+      <Item x={86} b={0} w={33} d={0.9} z={3}><Toy n="cake" w={620} h={900} /></Item>
+      <Item x={15} b={0} w={38} d={1.1} z={3}><Toy n="gifts" w={760} h={620} /></Item>
+    </>
+  );
+}
+
+function Sky({ s }: { s: Fx }) {
+  if (s === "haldi") return <div className="absolute inset-x-0 -top-2 flex justify-center will-change-transform" style={{ transform: "translate3d(0,calc((clamp(0, var(--p,0) * 6, 1) - 1) * 100%),0)" }}><Toy n="toran" w={1400} h={520} className="w-[max(100vw,820px)] max-w-none shrink-0" style={{ animation: "sway2 5s ease-in-out infinite alternate", transformOrigin: "50% 0" }} /></div>;
+  if (s === "phere") return <>{[["-left-[9vw]", "1 1"], ["-right-[9vw]", "-1 1"]].map(([c, k]) => <div key={c} className={`absolute -top-[6vw] w-[min(58vw,520px)] ${c}`} style={{ scale: k }}><Cluster className="w-full" /></div>)}</>;
+  return (
+    <>
+      {[0, 1, 2].map((i) => <div key={i} aria-hidden className="fairy absolute inset-x-0 top-0 h-[34svh]" style={{ animationDelay: `${i * -0.9}s`, backgroundPosition: `${i * 31}px 0`, backgroundSize: `${74 + i * 22}px ${40 + i * 9}px`, height: `${22 + i * 8}svh` }} />)}
+      <div className="absolute top-[4svh] left-[5vw] w-[min(24vw,170px)]" style={{ animation: "float 6s ease-in-out infinite" }}><Toy n="moon" w={620} h={660} /></div>
+      <div className="absolute -top-2 right-[8vw] w-[min(22vw,150px)]" style={{ animation: "sway2 4s ease-in-out infinite alternate", transformOrigin: "50% 0" }}><Toy n="disco" w={460} h={660} /></div>
+    </>
+  );
+}
+
+function Details({ e }: { e: WeddingEvent }) {
+  const time = eventTime(e);
+  return (
+    <div className="relative flex h-full flex-col items-center justify-center px-7 pt-[9%] pb-[7%] text-center">
+      <span aria-hidden className="absolute inset-[9px] rounded-[inherit] border border-dashed border-current opacity-35" />
+      <p className="hindi text-[1.35rem]">{e.nameHi}</p>
+      <h3 className="display mt-1 text-[clamp(2.5rem,10vw,3.6rem)]">{e.name}</h3>
+      <Hair className="my-[1.6svh]" />
+      {time && <p className="text-[1.5rem] leading-tight font-normal">{time}</p>}
+      <p className="mt-1">{fmtDate(e.start)}</p>
+      {e.venue && <p className="mt-3 font-normal">{e.venue}</p>}
+      {e.address && <p className="leading-snug">{e.address}</p>}
+      {e.venue && <a className="mt-1 inline-flex min-h-11 items-center underline underline-offset-4" href={mapsDir([e.venue, e.address].filter(Boolean).join(", "))} target="_blank" rel="noreferrer">Get directions</a>}
+      {e.note && <p className="mt-2">{e.note}</p>}
+    </div>
+  );
+}
+const face: Record<Look["open"], CSSProperties> = {
+  rise: { transform: "translate3d(0,calc((1 - var(--c,0)) * 30svh),0) rotate(calc((1 - var(--c,0)) * -10deg)) scale(calc(.6 + var(--c,0) * .4))", opacity: "calc(var(--c,0) * 3)" as unknown as number },
+  turn: { transform: "rotateY(calc((1 - var(--c,0)) * 180deg))", backfaceVisibility: "hidden" },
   doors: {},
 };
 
-function EventScene({ e, i }: { e: WeddingEvent; i: number }) {
-  const k = LOOK[e.style], ref = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), prog = useRef(0), was = useRef(0);
+function EventScene({ e }: { e: WeddingEvent }) {
+  const s = SCENE[e.style], k = LOOK[s], ref = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), fx = useRef<ReturnType<typeof startFx> | null>(null), was = useRef(0);
+  const [jump, setJump] = useState(0);
   useProgress(ref, (p) => {
-    prog.current = p; const o = seg(p, 0.06, 0.52), v = o * o * (3 - 2 * o);
-    ref.current!.style.setProperty("--o", v.toFixed(4));
-    if (v > 0.15 && was.current <= 0.15) { sound.whoosh(0.07); sound.shimmer(0.025); } was.current = v;
+    const ease = (v: number) => v * v * (3 - 2 * v), o = ease(seg(p, 0, 0.42)), c = ease(seg(p, 0.14, 0.56));
+    ref.current!.style.setProperty("--o", o.toFixed(4)); ref.current!.style.setProperty("--c", c.toFixed(4));
+    if (c > 0.15 && was.current <= 0.15) { sound.whoosh(0.07); sound.shimmer(0.025); } was.current = c;
   });
-  useEffect(() => startFx(cv.current!, k.fx, () => prog.current), [k.fx]);
-  const big = "pointer-events-none absolute will-change-transform";
+  useEffect(() => { fx.current = startFx(cv.current!, s); return () => fx.current?.stop(); }, [s]);
+  const play = (x: number, y: number) => { fx.current?.burst(x, y); setJump((j) => j + 1); if (s === "haldi") sound.whoosh(0.16); else if (s === "phere") sound.bell(0.12); else sound.shimmer(0.05); };
+  const tap = (ev: MouseEvent<HTMLDivElement>) => { if ((ev.target as HTMLElement).closest("a,button")) return; const r = ev.currentTarget.getBoundingClientRect(); play(ev.clientX - r.left, ev.clientY - r.top); };
+  const fromButton = (ev: MouseEvent<HTMLButtonElement>) => { const r = ev.currentTarget.closest(".ev-pin")!.getBoundingClientRect(), d = ev.currentTarget.closest(".dio")!.getBoundingClientRect(); play(d.left - r.left + d.width / 2, d.top - r.top + d.height * 0.45); };
   return (
-    <section ref={ref} className="ev" style={{ "--bg1": k.bg1, "--bg2": k.bg2, "--ink": k.ink, "--paper": k.paper, "--pink": k.pink } as CSSProperties} aria-label={e.name}>
-      <div className="ev-pin">
-        {/* the time of day, set huge behind the card */}
-        <p aria-hidden className="display pointer-events-none absolute top-1/2 left-0 text-[clamp(9rem,34vw,32rem)] whitespace-nowrap opacity-[.13] will-change-transform" style={{ transform: `translate3d(calc(${i % 2 ? "-34vw + var(--p,0) * 30vw" : "4vw - var(--p,0) * 40vw"}),-50%,0)` }}>{eventTime(e) || e.name}</p>
-        <canvas ref={cv} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-        <Corner tone={k.tone} className={`${big} -top-[3vw] -left-[3vw] w-[min(48vw,460px)]`} style={{ transform: "translate3d(calc(var(--p,0) * -40px),calc(var(--p,0) * -30px),0)" }} />
+    <section ref={ref} id={`fn-${e.style}`} className={`ev ev-${s}`} style={{ "--bg": k.bg, "--base": k.base, "--ink": k.ink, "--paper": k.paper, "--pink": k.pink } as CSSProperties} aria-label={e.name}>
+      <div className="ev-pin" onClick={tap}>
+        <p aria-hidden className="display pointer-events-none absolute top-[58%] left-0 text-[clamp(9rem,30vw,28rem)] whitespace-nowrap opacity-[.1] will-change-transform md:top-1/2" style={{ transform: "translate3d(calc(6vw - var(--p,0) * 46vw),-50%,0)" }}>{eventTime(e) || e.name}</p>
+        <Sky s={s} />
         <div className="ev-card">
           <div className="ev-face" style={face[k.open]}><Details e={e} /></div>
-          {k.open === "turn" && <div className="ev-face grid place-items-center" style={{ background: k.cover, color: "#fff4ee", transform: "rotateY(calc(var(--o,0) * -180deg))", backfaceVisibility: "hidden" }}><span className="display text-[6rem]">{mono}</span></div>}
-          {k.open === "doors" && (
-            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[230px_230px_26px_26px]" style={{ opacity: "calc(1 - clamp(0, var(--o,0) * 12 - 11, 1))" }}>
-              {[0, 1].map((s) => <div key={s} className="panel inset-y-0 w-1/2" style={{ left: s ? "50%" : 0, background: k.cover, transform: `translate3d(calc(var(--o,0) * ${s ? "" : "-"}101%),0,0)` }}><span className="display absolute top-1/2 -translate-y-1/2 text-[5.4rem] whitespace-nowrap text-[#fff4ee]" style={s ? { right: "100%", transform: "translate(50%,-50%)" } : { left: "100%", transform: "translate(-50%,-50%)" }}>{mono}</span></div>)}
-            </div>
-          )}
-          <div className={`${big} -bottom-[9%] left-1/2 w-[118%]`} style={{ transform: "translate3d(-50%,calc((1 - var(--o,0)) * 60px),0)" }}><Cluster tone={k.tone} className="w-full" /></div>
+          {k.open === "turn" && <div className="ev-face grid place-items-center" style={{ background: k.cover, color: "#fff4ee", transform: "rotateY(calc(var(--c,0) * -180deg))", backfaceVisibility: "hidden" }}><span className="display text-[6rem]">{mono}</span></div>}
+          {k.open === "doors" && <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" style={{ opacity: "calc(1 - clamp(0, var(--c,0) * 12 - 11, 1))" }}>{[0, 1].map((i) => <div key={i} className="panel inset-y-0 w-1/2" style={{ left: i ? "50%" : 0, background: k.cover, transform: `translate3d(calc(var(--c,0) * ${i ? "" : "-"}101%),0,0)` }}><span className="display absolute top-1/2 text-[5.4rem] whitespace-nowrap text-[#fff4ee]" style={i ? { right: "100%", transform: "translate(50%,-50%)" } : { left: "100%", transform: "translate(-50%,-50%)" }}>{mono}</span></div>)}</div>}
         </div>
+        <div className="dio">
+          <Diorama s={s} jump={jump} />
+          <button className="tapme" onClick={fromButton}>{k.tap}</button>
+        </div>
+        <canvas ref={cv} className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden />
       </div>
     </section>
   );
 }
 
 export default function Events() {
+  const go = (id: string) => { const el = document.getElementById(id); if (!el) return; const y = el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * 0.62; if (bus.lenis) bus.lenis.scrollTo(y, { duration: 1.6 }); else scrollTo(0, y); };
   return (
-    <div id="events" className="room sheet bg-wine">
-      <section className="px-5 pt-[18svh] pb-[20svh] text-center text-[#fdeee6]"><h2 data-rise className="display text-[clamp(3.2rem,10vw,7.5rem)]">Wedding celebrations</h2><p data-rise className="mx-auto mt-5 max-w-[34ch] text-[1.15rem]">{events.length} celebrations, one beautiful day.</p></section>
-      {events.map((e, i) => <EventScene key={i} e={e} i={i} />)}
+    <div id="events" className="room sheet overflow-x-clip bg-[#fdeee6]">
+      <section className="px-5 pt-[16svh] pb-[16svh] text-center text-wine">
+        <h2 data-rise className="display text-[clamp(3.2rem,10vw,7.5rem)]">Wedding celebrations</h2>
+        <p data-rise className="mx-auto mt-4 max-w-[34ch] text-[1.15rem] text-ink">{events.length} celebrations, one beautiful day.</p>
+        <div className="mx-auto mt-12 flex max-w-5xl flex-wrap justify-center gap-x-6 gap-y-10">
+          {events.map((e) => { const s = SCENE[e.style]; return (
+            <button key={e.name} data-rise onClick={() => go(`fn-${e.style}`)} className="group w-[min(42vw,250px)] cursor-pointer max-[420px]:w-[38vw]">
+              <span className="relative block aspect-square rounded-full transition duration-300 group-hover:-translate-y-2" style={{ background: LOOK[s].bg }}><Toy n={`couple-${s}`} w={1000} h={900} className="absolute inset-x-[7%] bottom-[7%] w-[86%]" /></span>
+              <span className="display mt-4 block text-[clamp(1.45rem,5vw,1.9rem)]">{e.name}</span><span className="text-ink">{eventTime(e)}</span>
+            </button>); })}
+        </div>
+      </section>
+      {events.map((e, i) => <EventScene key={i} e={e} />)}
     </div>
   );
 }

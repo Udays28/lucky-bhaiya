@@ -35,12 +35,12 @@ export async function downloadCard(guest?: string) {
   const F = { d: fam("--f-display"), s: fam("--f-sans"), h: fam("--f-tiro") };
   await Promise.all([document.fonts.load(`italic 40px ${F.d}`), document.fonts.load(`300 40px ${F.s}`), document.fonts.load(`500 40px ${F.s}`), document.fonts.load(`40px ${F.h}`, "श्री")]);
   const pic = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-  const [corner, cluster] = await Promise.all([pic("/art/corner-rose.webp"), pic("/art/cluster-rose.webp")]);
+  const [corner, cluster, pair] = await Promise.all([pic("/art/corner-rose.webp"), pic("/art/cluster-rose.webp"), pic("/art/toy/couple-phere.webp")]);
   const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d")!;
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#fdf8f2"); bg.addColorStop(1, "#f8e3dc"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.strokeStyle = "#c9a06c"; g.lineWidth = 2; g.beginPath(); g.moveTo(64, H - 64); g.lineTo(64, 530); g.arc(W / 2, 530, W / 2 - 64, Math.PI, 0); g.lineTo(W - 64, H - 64); g.closePath(); g.stroke();
   g.drawImage(corner, -60, -60, 470, 470); g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(corner, -60, -60, 470, 470); g.restore();
-  g.drawImage(cluster, W / 2 - 560, H - 420, 1120, 598); g.textAlign = "center";
+  g.drawImage(pair, W / 2 - 180, H - 348, 360, 324); g.drawImage(cluster, W / 2 - 560, H - 215, 1120, 598); g.textAlign = "center";
   const line = (s: string, y: number, font: string, size: number, color: string, max = 800) => { let z = size; do { g.font = font.replace("$", `${z}px`); z -= 2; } while (g.measureText(s).width > max && z > 16); g.fillStyle = color; g.fillText(s, W / 2, y); };
   const wrap = (s: string, y: number, font: string, size: number, color: string, max: number, lh: number) => { g.font = font.replace("$", `${size}px`); let l = ""; for (const w of s.split(" ")) { if (g.measureText(l + w).width > max) { line(l.trim(), y, font, size, color, max + 20); y += lh; l = ""; } l += w + " "; } line(l.trim(), y, font, size, color, max + 20); return y + lh; };
   const I = `italic 400 $ ${F.d}`, T = `300 $ ${F.s}`, M = `500 $ ${F.s}`, wine = "#7a1b34", ink = "#4b2730";

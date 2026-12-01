@@ -6,6 +6,7 @@ import { useProgress, seg } from "@/lib/scroll";
 import { wedding } from "@/wedding.config";
 import { downloadCalendar, downloadCard, whatsappShare } from "@/lib/invite";
 import { sound } from "@/lib/audio";
+import { Toy } from "./ornaments";
 
 export default function Closing({ stage, guest }: { stage: RefObject<Stage | null>; guest: string }) {
   const ref = useRef<HTMLElement>(null), a = useRef<HTMLDivElement>(null), b = useRef<HTMLDivElement>(null), c = useRef<HTMLDivElement>(null), lot = useRef<HTMLDivElement>(null);
@@ -31,7 +32,7 @@ export default function Closing({ stage, guest }: { stage: RefObject<Stage | nul
         <div ref={a} className="invisible absolute inset-x-0 top-[13svh] px-6"><h2 className="display mx-auto max-w-[13ch] text-[clamp(3rem,9vw,7rem)]">{wedding.closingLine}</h2></div>
         <div ref={b} className="invisible absolute inset-x-0 top-[15svh] px-6"><p className="text-[clamp(1.15rem,2.6vw,1.5rem)]">{wedding.signOff}</p><p className="display mt-4 text-[clamp(2.8rem,8vw,6rem)]">{wedding.families}</p></div>
         <div ref={c} className="invisible absolute inset-0 flex flex-col items-center justify-center bg-[#241029]/60 px-5">
-          <div ref={lot} className="aspect-square w-[min(58vw,32svh)]" aria-hidden />
+          <div className="relative w-[min(70vw,37svh)]"><div ref={lot} className="aspect-square w-full" aria-hidden /><Toy n="couple-reception" w={1000} h={960} className="absolute inset-x-[15%] bottom-[11%] w-[70%]" style={{ animation: "breathe 2.8s ease-in-out infinite", transformOrigin: "50% 100%" }} /></div>
           <p className="display -mt-2 text-[clamp(4rem,14vw,9rem)]">Thank you</p>
           <p className="mt-4 max-w-[32ch] text-[clamp(1.1rem,2.4vw,1.35rem)]">Looking forward to celebrating this beautiful occasion with you!</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 pb-16">
